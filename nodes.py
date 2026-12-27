@@ -1,3 +1,4 @@
+import importlib
 import math
 import torch
 
@@ -704,7 +705,18 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 # Thin adapter: execute delegates to the V1 class so the logic is never forked.
 
 try:
-    from comfy_api.v0_0_2 import io, ComfyExtension
+    _api = importlib.import_module("comfy_api.v0_0_2")
+except ModuleNotFoundError as exc:
+    if exc.name not in ("comfy_api", "comfy_api.v0_0_2"):
+        raise
+    _api = None
+
+io = getattr(_api, "io", None)
+if (hasattr(_api, "ComfyExtension")
+        and all(hasattr(io, name) for name in ("ComfyNode", "Schema", "NodeOutput"))
+        and all(hasattr(getattr(io, name, None), "Input") for name in ('Combo', 'Int'))
+        and all(hasattr(getattr(io, name, None), "Output") for name in ('Int', 'Latent'))):
+    ComfyExtension = _api.ComfyExtension
 
     class ResolutionSelectorPlusV3(io.ComfyNode):
         @classmethod
@@ -713,7 +725,7 @@ try:
             model_info = model_settings.get("model_info")
             all_resolutions = get_all_resolutions()
             mult = ["1x", "2x", "3x", "4x"]
-            return io.Schema(
+            schema = io.Schema(
                 node_id="ResolutionSelectorPlus",
                 display_name="Resolution Selector Plus (Legacy)",
                 is_deprecated=True,
@@ -725,11 +737,11 @@ try:
                     io.Combo.Input("resolution", options=all_resolutions,
                                    default=format_resolution(1024, 1024), tooltip=TIP_RESOLUTION),
                     io.Combo.Input("resolution_multiplier", options=mult, default="1x", tooltip=TIP_MULT),
-                    io.Int.Input("batch_size", default=1, min=1, max=64, step=1, tooltip=TIP_BATCH),
-                    io.Int.Input("custom_width", default=0, min=0, max=4096, step=8, optional=True, tooltip=TIP_CW),
-                    io.Int.Input("custom_height", default=0, min=0, max=4096, step=8, optional=True, tooltip=TIP_CH),
+                    io.Int.Input("batch_size", default=1, min=1, max=64, step=1, extra_dict={"display": "number"}, tooltip=TIP_BATCH),
+                    io.Int.Input("custom_width", default=0, min=0, max=4096, step=8, optional=True, extra_dict={"display": "number"}, tooltip=TIP_CW),
+                    io.Int.Input("custom_height", default=0, min=0, max=4096, step=8, optional=True, extra_dict={"display": "number"}, tooltip=TIP_CH),
                     io.Combo.Input("custom_multiplier", options=mult, default="1x", optional=True, tooltip=TIP_CMULT),
-                    io.Int.Input("custom_batch", default=1, min=1, max=64, step=1, optional=True, tooltip=TIP_CBATCH),
+                    io.Int.Input("custom_batch", default=1, min=1, max=64, step=1, optional=True, extra_dict={"display": "number"}, tooltip=TIP_CBATCH),
                 ],
                 outputs=[
                     io.Int.Output(id="width", display_name="width", tooltip=OUTPUT_TIPS["width"]),
@@ -740,6 +752,9 @@ try:
                     io.Latent.Output(id="custom_latent", display_name="custom_latent", tooltip=OUTPUT_TIPS["custom_latent"]),
                 ],
             )
+            if hasattr(schema, "search_aliases"):
+                schema.search_aliases = ["image dimensions"]
+            return schema
 
         @classmethod
         def validate_inputs(cls, model=None, resolution=None):
@@ -777,9 +792,12 @@ try:
                                            ResolutionSelectorV2.OUTPUT_TOOLTIPS):
                 output = io.Latent.Output if kind == "LATENT" else io.Int.Output
                 outputs.append(output(id=name, display_name=name, tooltip=tooltip))
-            return io.Schema(node_id="ResolutionSelectorPlusV2", display_name="Resolution Selector Plus",
+            schema = io.Schema(node_id="ResolutionSelectorPlusV2", display_name="Resolution Selector Plus",
                              description=ResolutionSelectorV2.DESCRIPTION,
                              category="utils", inputs=inputs, outputs=outputs)
+            if hasattr(schema, "search_aliases"):
+                schema.search_aliases = ["image dimensions"]
+            return schema
 
         @classmethod
         def validate_inputs(cls, res1_aspect_ratio=None, res2_aspect_ratio=None,
@@ -799,7 +817,3 @@ try:
 
     async def comfy_entrypoint() -> "ResolutionSelectorPlusExtension":
         return ResolutionSelectorPlusExtension()
-
-except ImportError:
-    # Older ComfyUI without comfy_api: V1 mappings above are the only path.
-    pass

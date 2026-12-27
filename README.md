@@ -55,7 +55,7 @@ Resolution labels are compact, for example `1280x704 (16:9)`, with no orientatio
 | `res1_multiple` through `res4_multiple` | 8, 16, 32, 64; default 8 | Rounds that slot's width and height to the nearest multiple, with half values rounded up and a minimum of one multiple. |
 | `batch_size` | Integer 1 to 64; default 1 | Sets the batch dimension of every active slot's latent. Width and height outputs stay the same. |
 
-The dropdown reads `comfy.supported_models.models` at startup. A bundled ComfyUI v0.44.0 snapshot supplies choices when ComfyUI cannot be imported. Changing a slot's `resN_model` sets its `resN_multiple` to the best multiple below. You can change it afterward; saved overrides remain on reload. If it is smaller than that model's latent downscale, latent dimensions use integer division and the node logs a note.
+The dropdown reads `comfy.supported_models.models` at startup. A bundled model snapshot supplies choices when ComfyUI cannot be imported. Changing a slot's `resN_model` sets its `resN_multiple` to the best multiple below. You can change it afterward; saved overrides remain on reload. If it is smaller than that model's latent downscale, latent dimensions use integer division and the node logs a note.
 
 | Model | Channels | Downscale | Best multiple |
 | --- | ---: | ---: | ---: |
@@ -199,14 +199,24 @@ Resolution Selector Plus (Legacy) (custom_width: 1024, custom_height: 768, custo
 **Using "All" model option:**
 ```
 Resolution Selector Plus (Legacy) (model: All, resolution: "1920x1080 (16:9 Widescreen)")
-  -> Shows all 86 unique resolutions with the bundled model snapshot
+  -> Shows the combined list of unique resolutions
 ```
 
 ---
 
+## Tests
+
+Run from the package directory with Python and Node.js.
+
+```bash
+python -m unittest test_resolution_selector test_resolution_selector_v2 -v
+node js/test_resolution_selector_legacy.mjs
+node js/test_resolution_selector_v2.mjs
+```
+
 ## Compatibility
 
-Dual API: exports the legacy V1 `NODE_CLASS_MAPPINGS` and a V3 `comfy_entrypoint` (`comfy_api`). Verified on ComfyUI 0.25.0. On builds whose loader reads `NODE_CLASS_MAPPINGS` first, the V1 path is used and `comfy_entrypoint` is skipped, so nodes are not registered twice.
+Tested on ComfyUI 0.50.0 with frontend 1.62.3 and Python 3.12. The package registers through the V3 API (`comfy_entrypoint`) when `comfy_api.v0_0_2` provides the features it needs, and falls back to V1 `NODE_CLASS_MAPPINGS` on older builds. It never registers both.
 
 ## Support
 

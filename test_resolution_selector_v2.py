@@ -10,6 +10,22 @@ import test_resolution_selector  # Install the existing lightweight torch stub.
 from nodes import ResolutionSelectorV2, calculate_aspect_ratio, get_v2_resolutions, parse_resolution_string
 
 
+class TestRegistration(unittest.TestCase):
+    def test_v3_entrypoint_is_exclusive(self):
+        import importlib.util
+        import sys
+        from unittest.mock import Mock, patch
+
+        api = Mock(ComfyExtension=object)
+        api.io.ComfyNode = object
+        spec = importlib.util.spec_from_file_location("test_pack", "__init__.py")
+        pack = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, {"test_pack": pack, "comfy_api.v0_0_2": api}):
+            spec.loader.exec_module(pack)
+            self.assertTrue(callable(pack.comfy_entrypoint))
+            self.assertFalse(hasattr(pack, "NODE_CLASS_MAPPINGS"))
+
+
 class TestResolutionSelectorV2(unittest.TestCase):
     def test_named_ratio_order_and_bare_compatibility(self):
         from nodes import V2_RATIOS
