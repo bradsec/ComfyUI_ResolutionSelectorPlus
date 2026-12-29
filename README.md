@@ -34,6 +34,10 @@ git clone https://github.com/bradsec/ComfyUI_ResolutionSelectorPlus.git
 # Restart ComfyUI
 ```
 
+## Quick start
+
+Choose `Add Node > utils > Resolution Selector Plus`. With SDXL, 1:1 (Square) and 1.0 MP selected, choose `1024x1024 (1:1)`. Connect `res1_latent` to KSampler's `latent_image` input. At the default batch size, the node supplies one empty latent for a 1024x1024 image.
+
 ## Usage
 
 ### Resolution Selector Plus
@@ -55,56 +59,7 @@ Resolution labels are compact, for example `1280x704 (16:9)`, with no orientatio
 | `res1_multiple` through `res4_multiple` | 8, 16, 32, 64; default 8 | Rounds that slot's width and height to the nearest multiple, with half values rounded up and a minimum of one multiple. |
 | `batch_size` | Integer 1 to 64; default 1 | Sets the batch dimension of every active slot's latent. Width and height outputs stay the same. |
 
-The dropdown reads `comfy.supported_models.models` at startup. A bundled model snapshot supplies choices when ComfyUI cannot be imported. Changing a slot's `resN_model` sets its `resN_multiple` to the best multiple below. You can change it afterward; saved overrides remain on reload. If it is smaller than that model's latent downscale, latent dimensions use integer division and the node logs a note.
-
-| Model | Channels | Downscale | Best multiple |
-| --- | ---: | ---: | ---: |
-| SD 1.5 | 4 | 8 | 8 |
-| SDXL | 4 | 8 | 8 |
-| SD3 | 16 | 8 | 16 |
-| Flux.1 | 16 | 8 | 16 |
-| Flux.2 | 128 | 16 | 16 |
-| Chroma | 16 | 8 | 16 |
-| Z-Image | 16 | 8 | 16 |
-| Qwen-Image | 16 | 8 | 16 |
-| Qwen-Image 2.1 | 64 | 16 | 16† |
-| HiDream | 16 | 8 | 16 |
-| HunyuanImage 2.1 | 64 | 32 | 32† |
-| Flux.3 | 128 | 16 | 16† |
-| MOSS-Image | 128 | 16 | 16† |
-| Ideogram 4 | 128 | 16 | 16† |
-| Krea 2 | 16 | 8 | 16 |
-| Anima | 16 | 8 | 16 |
-| JoyImage | 16 | 8 | 16 |
-| AuraFlow | 4 | 8 | 16 |
-| Boogu | 16 | 8 | 16† |
-| Chroma Radiance | 3 | 1 | 16† |
-| Cosmos Predict2 | 16 | 8 | 16 |
-| ERNIE-Image | 128 | 16 | 16† |
-| FIBO 2 | 128 | 16 | 16† |
-| Flux.1 Schnell | 16 | 8 | 16 |
-| HiDream-O1 | 3 | 1 | 32 |
-| Hunyuan-DiT | 4 | 8 | 16 |
-| Kandinsky 5 Image | 16 | 8 | 16† |
-| Lens | 128 | 16 | 16† |
-| LongCat-Image | 16 | 8 | 16 |
-| Lumina Image 2.0 | 16 | 8 | 16 |
-| Mage Flow | 128 | 16 | 16 |
-| Ming-Image | 16 | 8 | 16† |
-| OmniGen2 | 16 | 8 | 16 |
-| PixArt-Alpha | 4 | 8 | 16 |
-| PixArt-Sigma | 4 | 8 | 16 |
-| PixelDiT | 3 | 1 | 16 |
-| SenseNova U1.5 | 3 | 1 | 32 |
-| KOALA | 4 | 8 | 8 |
-| SD 2.x | 4 | 8 | 8 |
-| SSD-1B | 4 | 8 | 8 |
-| Segmind Vega | 4 | 8 | 8 |
-| Other (4ch /8) | 4 | 8 | 8 |
-
-† Medium confidence from ComfyUI source; checkpoint patch sizes may vary. Models not in this table use the smallest of 8, 16, 32 or 64 that is at least their latent downscale.
-
-Maintenance: a model is listed when its ComfyUI class has a 2D latent, or is in the 3D image allowlist (`INCLUDE_3D` in `model_discovery.py`), and is not in `EXCLUDE`. After a ComfyUI update, review new classes in `comfy.supported_models` and add non-image ones to `EXCLUDE`, 3D image models to `INCLUDE_3D`. Every label in this table stays selectable even if the installed ComfyUI no longer has its class (filled from `model_snapshot.json`), so saved values do not vanish. Unknown classes use their raw class name as the label.
+The dropdown reads `comfy.supported_models.models` at startup. A bundled model snapshot supplies choices when ComfyUI cannot be imported. Changing a slot's `resN_model` sets its `resN_multiple` to the [best multiple for that model](docs/models.md). You can change it afterward; saved overrides remain on reload. If it is smaller than that model's latent downscale, latent dimensions use integer division and the node logs a note.
 
 Set `res2_resolution` beyond `none` to reveal its output triple and the next selector. Repeat through res4. Setting an earlier slot to `none` clears later slots and their links. Saved workflows retain active slot selections and links.
 Older workflows with bare aspect ratios migrate to named values on load. If saved widget values are invalid or shifted, the frontend restores defaults and warns once. API prompts with bare ratios such as `16:9` also validate. Python still rejects unknown ratios.
@@ -202,9 +157,13 @@ Resolution Selector Plus (Legacy) (model: All, resolution: "1920x1080 (16:9 Wide
   -> Shows the combined list of unique resolutions
 ```
 
----
+## Compatibility
 
-## Tests
+Tested on ComfyUI 0.50.0 with frontend 1.62.3 and Python 3.12. The package registers through the V3 API (`comfy_entrypoint`) when `comfy_api.v0_0_2` provides the features it needs, and falls back to V1 `NODE_CLASS_MAPPINGS` on older builds. It never registers both.
+
+## Development
+
+### Tests
 
 Run from the package directory with Python and Node.js.
 
@@ -214,10 +173,20 @@ node js/test_resolution_selector_legacy.mjs
 node js/test_resolution_selector_v2.mjs
 ```
 
-## Compatibility
-
-Tested on ComfyUI 0.50.0 with frontend 1.62.3 and Python 3.12. The package registers through the V3 API (`comfy_entrypoint`) when `comfy_api.v0_0_2` provides the features it needs, and falls back to V1 `NODE_CLASS_MAPPINGS` on older builds. It never registers both.
-
 ## Support
 
 If you find this useful, please consider [starring the repo](https://github.com/bradsec/ComfyUI_ResolutionSelectorPlus). Stars help other people discover these nodes.
+
+You can also [support development on Ko-fi](https://ko-fi.com/bradsec) or [report a problem](https://github.com/bradsec/ComfyUI_ResolutionSelectorPlus/issues).
+
+## Credits and acknowledgements
+
+- **ComfyUI** by [comfyanonymous and contributors](https://github.com/comfyanonymous/ComfyUI) provides the node API and model definitions used for discovery and the bundled snapshot. [GPL-3.0](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE).
+- **ComfyUI frontend** by [Comfy-Org and contributors](https://github.com/Comfy-Org/ComfyUI_frontend) provides the extension API. [GPL-3.0](https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/LICENSE).
+- **LiteGraph** by [Javi Agenjo and contributors](https://github.com/jagenjo/litegraph.js) provides the graph API used to create Set nodes in ComfyUI. [MIT License](https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/src/lib/litegraph/LICENSE).
+- **PyTorch** by the [PyTorch developers](https://github.com/pytorch/pytorch) creates empty latent tensors. [BSD 3-Clause License](https://github.com/pytorch/pytorch/blob/main/LICENSE).
+- **ComfyUI-KJNodes** by [kijai and contributors](https://github.com/kijai/ComfyUI-KJNodes) provides the optional Set and Get nodes. [GPL-3.0](https://github.com/kijai/ComfyUI-KJNodes/blob/main/LICENSE).
+
+## Licence
+
+Resolution Selector Plus is available under the [MIT License](LICENSE).
